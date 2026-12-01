@@ -48,9 +48,10 @@ services:
       KC_DB_URL: jdbc:postgresql://db:5432/${KC_DB_NAME}
       KC_DB_USERNAME: ${KC_DB_USER}
       KC_DB_PASSWORD: ${KC_DB_PASSWORD}
-      KEYCLOAK_ADMIN: ${KC_ADMIN_USER:?defina KC_ADMIN_USER}
-      KEYCLOAK_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?defina KC_ADMIN_PASSWORD}
-      KC_HOSTNAME: ${KC_DOMAIN:?defina KC_DOMAIN}
+      # Keycloak 26: KEYCLOAK_ADMIN* foi substituído por KC_BOOTSTRAP_ADMIN_* (só usado se o realm master não tiver admin)
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KC_ADMIN_USER:?defina KC_ADMIN_USER}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KC_ADMIN_PASSWORD:?defina KC_ADMIN_PASSWORD}
+      KC_HOSTNAME: https://${KC_DOMAIN:?defina KC_DOMAIN}
       KC_PROXY_HEADERS: xforwarded
       KC_HTTP_ENABLED: "true"
       JAVA_OPTS_APPEND: "-XX:MaxRAMPercentage=70"
@@ -58,7 +59,8 @@ services:
       db: { condition: service_healthy }
     networks: [data, edge]
     healthcheck:
-      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      # Keycloak 25+: /health fica na interface de gerenciamento (porta 9000), não mais na 8080
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
       interval: 15s
       timeout: 5s
       retries: 20
@@ -74,8 +76,13 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       DB_URL: jdbc:postgresql://db:5432/${DB_NAME}
-      DB_USER: ${DB_USER}
-      DB_PASSWORD: ${DB_PASSWORD}
+      # ALT-30: a API usa o papel restrito (DML) e o Flyway usa o dono do schema.
+      # Enquanto scripts/db-privilegio-minimo.sh não for aplicado e as variáveis não forem
+      # definidas no .env, ambos usam o DB_USER atual (a API registra um aviso no log).
+      DB_USER: ${DB_APP_USER:-${DB_USER}}
+      DB_PASSWORD: ${DB_APP_PASSWORD:-${DB_PASSWORD}}
+      DB_MIGRATION_USER: ${DB_OWNER_USER:-${DB_USER}}
+      DB_MIGRATION_PASSWORD: ${DB_OWNER_PASSWORD:-${DB_PASSWORD}}
       KEYCLOACK_URL_VITE: https://${KC_DOMAIN}/realms/taskflow-realm
       KEYCLOAK_JWKS_URI: http://keycloak:8080/realms/taskflow-realm/protocol/openid-connect/certs
       FRONTEND_URL: ${FRONTEND_URL:?defina FRONTEND_URL}
