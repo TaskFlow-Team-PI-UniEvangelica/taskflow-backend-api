@@ -56,7 +56,8 @@ jobs:
             INTERVALO="$BASE_SHA..$HEAD_SHA"
           fi
           # --redact: os valores encontrados não aparecem no log público do Actions
-          ./gitleaks git --no-banner --redact --verbose --log-opts="$INTERVALO" .
+          # .gitleaks.toml: regras padrão + regras para .env versionado e senha literal em .properties
+          ./gitleaks git --no-banner --redact --verbose --config .gitleaks.toml --log-opts="$INTERVALO" .
 
   images:
     name: Build & Push Imagens ARM64
