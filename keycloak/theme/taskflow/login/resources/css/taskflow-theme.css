@@ -1,5 +1,6 @@
 :root {
-  --primary-blue: #3b82f6;
+  /* Azul com contraste mínimo de 4,5:1 (WCAG 2.1 AA): texto branco no botão e links sobre fundo claro */
+  --primary-blue: #2563eb;
   --text-dark: #1f2937;
   --text-light: #6b7280;
 }
@@ -136,7 +137,7 @@ body {
   transition: background-color 0.3s;
 }
 .btn-primary:hover {
-  background-color: #2563eb;
+  background-color: #1d4ed8;
 }
 
 .socialLogin {

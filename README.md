@@ -1,6 +1,25 @@
 # Taskflow API
 API desenvolvida com foco no gerenciamento de usuários, organizações e tarefas, utilizando Spring Boot 4 e Java 21, para a execução do Projeto Integrativo e Projeto de Conclusão de Curso da Universidade Evangélica de Goiás (UniEVANGÉLICA).
 
+> **Situação dos ambientes (dezembro de 2026):** não há instância pública do TaskFlow em operação. A forma oficial de executar e avaliar o sistema é o **ambiente local** descrito em [Execução local para avaliação](#execução-local-para-avaliação). Os arquivos e seções de produção (`deploy/`, `.env` de produção, Oracle Cloud, Cloudflare Tunnel e OCI Email Delivery) descrevem a configuração **prevista, não implantada**.
+
+## Execução local para avaliação
+Roteiro validado em 23/12/2026 a partir de um clone limpo (Linux, Docker Compose V2).
+1. Pré-requisitos: **Git**, **Docker com Compose V2** e **Make**.
+2. Clone este repositório e o [frontend](https://github.com/TaskFlow-Team-PI-UniEvangelica/taskflow-frontend) lado a lado.
+3. Na raiz deste repositório, crie o `.env` a partir do modelo. Os valores do exemplo já servem para o ambiente local:
+   ```bash
+   cp .env.example .env
+   ```
+4. Suba bancos, Keycloak, Mailpit, pgAdmin e API:
+   ```bash
+   make run-dev
+   ```
+   Na primeira execução o build leva alguns minutos. O ambiente está pronto quando `http://localhost:8080/actuator/health` responde `{"status":"UP"}`.
+5. Suba o frontend conforme o README dele (`cp .env.example .env` e `make run-dev`) e acesse `http://localhost:5173`.
+6. Crie uma conta em **Começar agora**, abra o e-mail de confirmação no Mailpit (`http://localhost:8025`), defina a senha e entre com **Já tenho conta**.
+7. Para encerrar: `make down` (preserva os dados) ou `make down-db-all-dev` (apaga os bancos locais).
+
 ## Configuração e Variáveis de Ambiente
 Antes de rodar a aplicação, renomeie o arquivo `.env.example` para `.env` e preencha as variáveis corretamente (Banco de dados, Keycloak, SMTP, etc).
 
@@ -12,11 +31,11 @@ Em desenvolvimento, a documentação interativa da API pode ser acessada atravé
 ## Dependências e Tecnologias Usadas
 * **Linguagem:** Java 21
 * **Framework:** Spring Boot 4.0.9
-* **Banco de Dados:** PostgreSQL 16 (instância única em produção com papéis segregados por privilégio mínimo)
+* **Banco de Dados:** PostgreSQL 16 (em produção, prevista instância única com papéis segregados por privilégio mínimo)
 * **Migrações de Banco:** Flyway (`V1`–`V13`)
 * **Autenticação & IAM:** Spring Security 7 Resource Server integrado ao Keycloak 26.8.2 (OAuth2, OpenID Connect, JWT com validação JWKS e audiência `aud=taskflow-api`)
 * **Padronização de Erros:** RFC 9457 `ProblemDetail` (`application/problem+json`) via `GlobalExceptionHandler`
-* **Infraestrutura & CI/CD:** Docker, Docker Compose, GNU Make (`Makefile`), GitHub Actions + Trivy + Oracle Cloud (ARM64) + Cloudflare Tunnel
+* **Infraestrutura & CI/CD:** Docker, Docker Compose, GNU Make (`Makefile`), GitHub Actions + Trivy; Oracle Cloud (ARM64) e Cloudflare Tunnel previstos para produção (não implantada)
 * **Testes:** JUnit 5, Mockito, AssertJ, Spring Security Test e Testcontainers (PostgreSQL 16)
 * **Utilitários:** Lombok, FreeMarker (e-mails assíncronos pós-commit), SpringDoc OpenAPI 3 (`3.0.1`)
 
@@ -125,6 +144,8 @@ PGADMIN_PASSWORD=admin
 Aponte o `.env` como variáveis de ambiente na configuração de execução da sua IDE (por exemplo no IntelliJ conforme demonstrado em: https://drive.google.com/file/d/1DN_R-e5uknsZUgw9rTt7TvpMb6NjcUoc/view?usp=sharing).
 
 # Configuração do `.env` para Produção (`/srv/taskflow/.env`)
+> Configuração **prevista, não implantada**. Não há instância pública em operação (ver *Situação dos ambientes* no início deste README).
+
 Em produção, o arquivo `deploy/docker-compose.prod.yml` exige validação estrita das variáveis (sem senhas padrão) e papéis segregados por privilégio mínimo no PostgreSQL:
 ```env
 GHCR_OWNER=taskflow-team-pi-unievangelica
@@ -193,7 +214,7 @@ O `Makefile` gerencia o ambiente de desenvolvimento definido em `docker-compose.
 * `make terminal-dev`: Abre um shell `bash` dentro do container `taskflow_api`.
 * `make test`: Executa `./mvnw test`.
 
-> **Nota sobre Produção:** O ambiente de produção é definido em `deploy/docker-compose.prod.yml` e implantado via pipeline GitHub Actions (`.github/workflows/ci-cd.yml`) + scripts em `deploy/scripts/`, com Keycloak 26 em modo `--optimized`, banco único PostgreSQL 16 com papéis de privilégio mínimo e Cloudflare Tunnel.
+> **Nota sobre Produção:** O ambiente de produção foi preparado em `deploy/docker-compose.prod.yml`, para implantação via pipeline GitHub Actions (`.github/workflows/ci-cd.yml`) + scripts em `deploy/scripts/`, com Keycloak 26 em modo `--optimized`, banco único PostgreSQL 16 com papéis de privilégio mínimo e Cloudflare Tunnel. Essa implantação não está ativa.
 
 # Como executar a aplicação manualmente (Sem container da API)
 
@@ -215,22 +236,35 @@ O `Makefile` gerencia o ambiente de desenvolvimento definido em `docker-compose.
    * **Via IDE:** Carregue o `.env` nas variáveis de ambiente da configuração de execução da classe `ApiTaskflowApplication.java`.
 
 # Acessos Locais (Ambiente de Desenvolvimento)
-Após executar `make run-dev` ou `make run-dev-infra-db`, os seguintes serviços estarão disponíveis:
+Após executar `make run-dev` ou `make run-dev-infra-db`, os seguintes serviços estarão disponíveis **apenas nesta máquina**:
+
 * **Keycloak (Painel Admin):** `http://localhost:9090` (usuário: `admin` | senha: `admin`)
 * **Mailpit (Caixa de E-mails para Testes):** `http://localhost:8025` (captura e-mails de confirmação de conta, recuperação de senha e convites)
 * **pgAdmin (Gerenciador de Banco de Dados):** `http://localhost:5050` (`admin@taskflow.com` | `admin`)
 * **API Spring Boot:** `http://localhost:8080`
 
+> As portas são publicadas só em `127.0.0.1`, porque as credenciais de desenvolvimento acima são públicas e não devem ficar acessíveis a outras máquinas da rede. Para testar de outro aparelho, troque temporariamente `127.0.0.1:` por `0.0.0.0:` na porta desejada do `docker-compose.dev.yml`, sem commitar a mudança.
+
 ## Atualizar o client em um Keycloak já existente
-O `realm-export.json` só é importado quando o realm ainda não existe. Quem já tinha o Keycloak local precisa preencher uma vez o **Root URL** e o **Home URL** do client `taskflow-frontend`, usados pelo tema para voltar ao TaskFlow após a confirmação de e-mail. Nenhum dado é apagado.
-* **Pelo Painel Admin:** realm `taskflow-realm` → *Clients* → `taskflow-frontend` → *Settings* → *Root URL* e *Home URL* = `http://localhost:5173` → *Save*.
+O `realm-export.json` só é importado quando o realm ainda não existe. Quem já tinha o Keycloak local precisa aplicar uma vez os ajustes do client `taskflow-frontend`. Nenhum dado é apagado.
+* **Root URL** e **Home URL** = `http://localhost:5173`: usados pelo tema para voltar ao TaskFlow após a confirmação de e-mail.
+* **PKCE obrigatório com S256:** o Keycloak passa a recusar pedidos de autorização sem PKCE ou com o método `plain`. O frontend e o Swagger já enviam S256.
+* **`http://localhost`** nos redirecionamentos e origens: permite o login no build local com Nginx (`make run` do frontend, porta 80).
+
+Para aplicar:
+* **Pelo Painel Admin:** realm `taskflow-realm` → *Clients* → `taskflow-frontend`.
+  * Em *Settings*: *Root URL* e *Home URL* = `http://localhost:5173`; acrescente `http://localhost/*` em *Valid redirect URIs* e `http://localhost` em *Web origins*; *Save*.
+  * Em *Advanced* → *Advanced settings*: *Proof Key for Code Exchange Code Challenge Method* = `S256`; *Save*.
 * **Via Terminal (Linux):** usa o administrador configurado no container.
   ```bash
   docker exec taskflow_keycloak bash -c '
   kc() { /opt/keycloak/bin/kcadm.sh "$@" --target-realm taskflow-realm --no-config --server http://localhost:8080 \
     --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"; }
   CID=$(kc get clients -q clientId=taskflow-frontend --fields id --format csv --noquotes) &&
-  kc update "clients/$CID" -s rootUrl=http://localhost:5173 -s baseUrl=http://localhost:5173'
+  kc update "clients/$CID" -s rootUrl=http://localhost:5173 -s baseUrl=http://localhost:5173 \
+    -s "redirectUris=[\"http://localhost:5173/*\",\"http://localhost:8080/*\",\"http://localhost/*\"]" \
+    -s "webOrigins=[\"http://localhost:5173\",\"http://localhost:8080\",\"http://localhost\"]" \
+    -s "attributes.\"pkce.code.challenge.method\"=S256"'
   ```
 
 # Como executar Testes Automatizados
@@ -253,8 +287,31 @@ O projeto possui:
   make test
   ```
 
+## Teste de desempenho (k6)
+O teste de carga fica em `perf/` e mede a API com o perfil de uso de pequenas e médias empresas: **50 usuários simultâneos** (10 organizações × 5 membros), 200 tarefas iniciais por organização, 30 s de rampa, 3 min estáveis e 15 s de descida. Cada usuário alterna entre abrir o Kanban (40%), listar organizações (20%), ver o histórico de uma tarefa (10%), mover uma tarefa (20%) e criar uma tarefa (10%), com pausas de 1 a 3 s entre as ações.
+
+* **Preparação:** os usuários são criados já verificados pela API de administração do Keycloak de desenvolvimento e entram pelo mesmo fluxo do navegador (Authorization Code com PKCE S256). Os membros entram nas organizações por convite.
+* **Metas (RNF-001):** p95 ≤ 500 ms nas leituras, p95 ≤ 800 ms nas escritas, menos de 1% de erros e numeração das tarefas sem repetição em cada organização. Se alguma meta não for cumprida, o k6 termina com erro.
+* **Execução local (Linux):** com o ambiente de desenvolvimento no ar (`make run-dev`), sem instalar o k6:
+  ```bash
+  mkdir -p resultados && docker run --rm --network host --user "$(id -u):$(id -g)" \
+    -v "$PWD/perf:/perf:ro" -v "$PWD/resultados:/resultados" -e RESULTADOS_DIR=/resultados \
+    grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 run --quiet /perf/carga-api.js
+  ```
+  Use `-e PERFIL=curto` (10 usuários, cerca de 1 minuto) para uma conferência rápida. O resumo aparece no terminal e fica em `resultados/resumo.md`, com o JSON completo em `resultados/resultado.json`. Cada execução cria usuários, organizações ("Perf …") e tarefas no banco local.
+* **No GitHub Actions:** o workflow **Teste de desempenho** (`.github/workflows/desempenho.yml`) roda manualmente, ao publicar uma tag de versão (`v*`) e nas PRs que alteram o próprio teste (`perf/` ou o workflow). O resultado fica no resumo da execução e como artefato por 90 dias, com o commit, a tag e o ambiente (runner padrão `ubuntu-latest`) usados como referência.
+
 # Documentação da API (Swagger)
 Em ambiente de desenvolvimento, a API gera sua documentação OpenAPI 3 no **Swagger UI** em `http://localhost:8080/swagger-ui/index.html`.
 1. Clique em **Authorize** no canto superior direito.
 2. Em **OAuth2**, mantenha o `client_id` como `taskflow-frontend` e clique em **Authorize**.
 3. Autentique-se no Keycloak para que o Swagger passe a injetar automaticamente o token JWT com audiência `taskflow-api` nas requisições de teste.
+
+# Pipeline de CI/CD
+O workflow `.github/workflows/ci-cd.yml` executa os testes em toda PR e push. O **deploy é manual**: a produção está prevista, mas não implantada, e um merge na `main` não deve publicar sem uma decisão explícita.
+
+| Evento | Testes / validação | Imagens ARM64 + Trivy | Deploy na Oracle Cloud |
+|---|---|---|---|
+| PR para `homol`/`main` e push na `homol` | roda | — | — |
+| Push na `main` (merge) | roda | roda (a tag `latest` só é promovida se o Trivy não encontrar CRITICAL) | — |
+| Disparo manual na `main` (*Actions* → workflow → *Run workflow*) | roda | roda | **roda**, só se as imagens passarem no Trivy |

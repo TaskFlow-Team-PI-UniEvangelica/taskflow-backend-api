@@ -1,5 +1,8 @@
 HELP.md
+# Variáveis de ambiente: só o modelo sem segredos é versionado
 .env
+.env.*
+!.env.example
 target/
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
@@ -42,3 +45,6 @@ build/
 # spring-error.log e os arquivos rotacionados pelo logback (.gz, .tmp)
 spring-error.log*
 
+
+# resultados locais do teste de desempenho (k6)
+resultados/
