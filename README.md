@@ -287,6 +287,20 @@ O projeto possui:
   make test
   ```
 
+## Teste de desempenho (k6)
+O teste de carga fica em `perf/` e mede a API com o perfil de uso de pequenas e médias empresas: **50 usuários simultâneos** (10 organizações × 5 membros), 200 tarefas iniciais por organização, 30 s de rampa, 3 min estáveis e 15 s de descida. Cada usuário alterna entre abrir o Kanban (40%), listar organizações (20%), ver o histórico de uma tarefa (10%), mover uma tarefa (20%) e criar uma tarefa (10%), com pausas de 1 a 3 s entre as ações.
+
+* **Preparação:** os usuários são criados já verificados pela API de administração do Keycloak de desenvolvimento e entram pelo mesmo fluxo do navegador (Authorization Code com PKCE S256). Os membros entram nas organizações por convite.
+* **Metas (RNF-001):** p95 ≤ 500 ms nas leituras, p95 ≤ 800 ms nas escritas, menos de 1% de erros e numeração das tarefas sem repetição em cada organização. Se alguma meta não for cumprida, o k6 termina com erro.
+* **Execução local (Linux):** com o ambiente de desenvolvimento no ar (`make run-dev`), sem instalar o k6:
+  ```bash
+  mkdir -p resultados && docker run --rm --network host --user "$(id -u):$(id -g)" \
+    -v "$PWD/perf:/perf:ro" -v "$PWD/resultados:/resultados" -e RESULTADOS_DIR=/resultados \
+    grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 run --quiet /perf/carga-api.js
+  ```
+  Use `-e PERFIL=curto` (10 usuários, cerca de 1 minuto) para uma conferência rápida. O resumo aparece no terminal e fica em `resultados/resumo.md`, com o JSON completo em `resultados/resultado.json`. Cada execução cria usuários, organizações ("Perf …") e tarefas no banco local.
+* **No GitHub Actions:** o workflow **Teste de desempenho** (`.github/workflows/desempenho.yml`) roda manualmente, ao publicar uma tag de versão (`v*`) e nas PRs que alteram o próprio teste (`perf/` ou o workflow). O resultado fica no resumo da execução e como artefato por 90 dias, com o commit, a tag e o ambiente (runner padrão `ubuntu-latest`) usados como referência.
+
 # Documentação da API (Swagger)
 Em ambiente de desenvolvimento, a API gera sua documentação OpenAPI 3 no **Swagger UI** em `http://localhost:8080/swagger-ui/index.html`.
 1. Clique em **Authorize** no canto superior direito.

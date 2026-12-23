@@ -1,0 +1,83 @@
+name: Teste de desempenho
+
+# Mede a API sob carga (k6) no ambiente do docker-compose.dev.yml: PostgreSQL, Keycloak com o realm do
+# projeto, Mailpit e a API em container. Roda manualmente ou ao publicar uma tag de versão (v*), para que
+# os números do RNF-001 fiquem associados a um commit e a uma versão, e nas PRs que alteram o próprio teste.
+on:
+  pull_request:
+    branches: [homol, main]
+    paths: ['perf/**', '.github/workflows/desempenho.yml']
+  workflow_dispatch:
+    inputs:
+      perfil:
+        description: 'Perfil de carga (completo = cenário de referência do RNF-001; curto = conferência rápida)'
+        required: false
+        default: 'completo'
+        type: choice
+        options: [completo, curto]
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desempenho-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  desempenho:
+    name: Carga na API (k6)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      K6_IMAGEM: grafana/k6@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276 # v2.4.0
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Valores de desenvolvimento do .env.example (sem segredos reais); o pgAdmin não é necessário
+      - name: Subir ambiente (banco, Keycloak, Mailpit e API)
+        run: |
+          cp .env.example .env
+          docker compose -f docker-compose.dev.yml up -d --build db keycloak_db keycloak mailpit api
+
+      - name: Aguardar API e Keycloak
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8080/actuator/health >/dev/null \
+              && curl -sf http://localhost:9090/realms/taskflow-realm/.well-known/openid-configuration >/dev/null; then
+              echo "Ambiente pronto em $((i * 5))s"; exit 0
+            fi
+            sleep 5
+          done
+          echo "Ambiente não ficou pronto em 5 minutos"; exit 1
+
+      - name: Executar o teste de carga
+        run: |
+          mkdir -p resultados
+          docker run --rm --network host --user "$(id -u):$(id -g)" \
+            -v "$PWD/perf:/perf:ro" -v "$PWD/resultados:/resultados" \
+            -e PERFIL="${{ inputs.perfil || 'completo' }}" \
+            -e RESULTADOS_DIR=/resultados \
+            -e COMMIT="${GITHUB_SHA::7}" \
+            -e TAG="${{ github.ref_type == 'tag' && github.ref_name || '' }}" \
+            -e AMBIENTE="GitHub Actions ubuntu-latest, $(nproc) vCPUs, $(free -g | awk 'NR==2{print $2}') GB de RAM, API em container" \
+            "$K6_IMAGEM" run --quiet /perf/carga-api.js
+
+      - name: Resumo do teste
+        if: always()
+        run: |
+          if [ -f resultados/resumo.md ]; then cat resultados/resumo.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Logs dos containers
+        if: failure()
+        run: docker compose -f docker-compose.dev.yml logs --no-color > resultados/logs-containers.txt
+
+      - name: Publicar resultados
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: resultado-desempenho
+          path: resultados/
+          retention-days: 90
+          if-no-files-found: ignore
