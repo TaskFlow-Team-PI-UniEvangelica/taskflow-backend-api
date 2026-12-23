@@ -1,0 +1,23 @@
+# Configuração do gitleaks (job "Varredura de Segredos" do CI).
+# Regras padrão do gitleaks + duas regras para o padrão do vazamento de 2026 (registrado na documentação):
+# arquivo .env versionado (15/03) e senha literal em .properties (09/03). As regras padrão não detectam
+# senhas curtas, como as desses dois casos.
+[extend]
+useDefault = true
+
+[[rules]]
+id = "arquivo-env-versionado"
+description = "Arquivo .env versionado: só o .env.example pode ir para o Git"
+path = '''(^|/)\.env(\.[^/]+)?$'''
+[[rules.allowlists]]
+paths = ['''(^|/)\.env\.example$''']
+
+[[rules]]
+id = "senha-literal-em-properties"
+description = "Senha ou segredo com valor literal em arquivo .properties (use variável de ambiente)"
+path = '''\.properties$'''
+regex = '''(?im)^\s*[\w.-]*(password|secret)\s*[=:]\s*["']?([^\s"'$#{][^\s"'#]*)'''
+secretGroup = 2
+[[rules.allowlists]]
+description = "Credenciais descartáveis dos testes de integração (Testcontainers)"
+paths = ['''(^|/)src/test/''']
