@@ -306,3 +306,12 @@ Em ambiente de desenvolvimento, a API gera sua documentação OpenAPI 3 no **Swa
 1. Clique em **Authorize** no canto superior direito.
 2. Em **OAuth2**, mantenha o `client_id` como `taskflow-frontend` e clique em **Authorize**.
 3. Autentique-se no Keycloak para que o Swagger passe a injetar automaticamente o token JWT com audiência `taskflow-api` nas requisições de teste.
+
+# Pipeline de CI/CD
+O workflow `.github/workflows/ci-cd.yml` executa os testes em toda PR e push. O **deploy é manual**: a produção está prevista, mas não implantada, e um merge na `main` não deve publicar sem uma decisão explícita.
+
+| Evento | Testes / validação | Imagens ARM64 + Trivy | Deploy na Oracle Cloud |
+|---|---|---|---|
+| PR para `homol`/`main` e push na `homol` | roda | — | — |
+| Push na `main` (merge) | roda | roda (a tag `latest` só é promovida se o Trivy não encontrar CRITICAL) | — |
+| Disparo manual na `main` (*Actions* → workflow → *Run workflow*) | roda | roda | **roda**, só se as imagens passarem no Trivy |
