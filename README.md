@@ -1,11 +1,6 @@
 # Taskflow API
 API desenvolvida com foco no gerenciamento de usuários, organizações e tarefas, utilizando Spring Boot 4 e Java 21, para a execução do Projeto Integrativo e Projeto de Conclusão de Curso da Universidade Evangélica de Goiás (UniEVANGÉLICA).
 
-- **URL oficial de produção:**
-  - Frontend: `https://taskflow.party`
-  - API: `https://api.taskflow.party`
-  - Autenticação (Keycloak): `https://auth.taskflow.party`
-
 ## Configuração e Variáveis de Ambiente
 Antes de rodar a aplicação, renomeie o arquivo `.env.example` para `.env` e preencha as variáveis corretamente (Banco de dados, Keycloak, SMTP, etc).
 
