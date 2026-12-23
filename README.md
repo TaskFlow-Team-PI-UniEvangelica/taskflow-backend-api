@@ -1,6 +1,25 @@
 # Taskflow API
 API desenvolvida com foco no gerenciamento de usuários, organizações e tarefas, utilizando Spring Boot 4 e Java 21, para a execução do Projeto Integrativo e Projeto de Conclusão de Curso da Universidade Evangélica de Goiás (UniEVANGÉLICA).
 
+> **Situação dos ambientes (dezembro de 2026):** não há instância pública do TaskFlow em operação. A forma oficial de executar e avaliar o sistema é o **ambiente local** descrito em [Execução local para avaliação](#execução-local-para-avaliação). Os arquivos e seções de produção (`deploy/`, `.env` de produção, Oracle Cloud, Cloudflare Tunnel e OCI Email Delivery) descrevem a configuração **prevista, não implantada**.
+
+## Execução local para avaliação
+Roteiro validado em 23/12/2026 a partir de um clone limpo (Linux, Docker Compose V2).
+1. Pré-requisitos: **Git**, **Docker com Compose V2** e **Make**.
+2. Clone este repositório e o [frontend](https://github.com/TaskFlow-Team-PI-UniEvangelica/taskflow-frontend) lado a lado.
+3. Na raiz deste repositório, crie o `.env` a partir do modelo. Os valores do exemplo já servem para o ambiente local:
+   ```bash
+   cp .env.example .env
+   ```
+4. Suba bancos, Keycloak, Mailpit, pgAdmin e API:
+   ```bash
+   make run-dev
+   ```
+   Na primeira execução o build leva alguns minutos. O ambiente está pronto quando `http://localhost:8080/actuator/health` responde `{"status":"UP"}`.
+5. Suba o frontend conforme o README dele (`cp .env.example .env` e `make run-dev`) e acesse `http://localhost:5173`.
+6. Crie uma conta em **Começar agora**, abra o e-mail de confirmação no Mailpit (`http://localhost:8025`), defina a senha e entre com **Já tenho conta**.
+7. Para encerrar: `make down` (preserva os dados) ou `make down-db-all-dev` (apaga os bancos locais).
+
 ## Configuração e Variáveis de Ambiente
 Antes de rodar a aplicação, renomeie o arquivo `.env.example` para `.env` e preencha as variáveis corretamente (Banco de dados, Keycloak, SMTP, etc).
 
@@ -12,11 +31,11 @@ Em desenvolvimento, a documentação interativa da API pode ser acessada atravé
 ## Dependências e Tecnologias Usadas
 * **Linguagem:** Java 21
 * **Framework:** Spring Boot 4.0.9
-* **Banco de Dados:** PostgreSQL 16 (instância única em produção com papéis segregados por privilégio mínimo)
+* **Banco de Dados:** PostgreSQL 16 (em produção, prevista instância única com papéis segregados por privilégio mínimo)
 * **Migrações de Banco:** Flyway (`V1`–`V13`)
 * **Autenticação & IAM:** Spring Security 7 Resource Server integrado ao Keycloak 26.8.2 (OAuth2, OpenID Connect, JWT com validação JWKS e audiência `aud=taskflow-api`)
 * **Padronização de Erros:** RFC 9457 `ProblemDetail` (`application/problem+json`) via `GlobalExceptionHandler`
-* **Infraestrutura & CI/CD:** Docker, Docker Compose, GNU Make (`Makefile`), GitHub Actions + Trivy + Oracle Cloud (ARM64) + Cloudflare Tunnel
+* **Infraestrutura & CI/CD:** Docker, Docker Compose, GNU Make (`Makefile`), GitHub Actions + Trivy; Oracle Cloud (ARM64) e Cloudflare Tunnel previstos para produção (não implantada)
 * **Testes:** JUnit 5, Mockito, AssertJ, Spring Security Test e Testcontainers (PostgreSQL 16)
 * **Utilitários:** Lombok, FreeMarker (e-mails assíncronos pós-commit), SpringDoc OpenAPI 3 (`3.0.1`)
 
@@ -125,6 +144,8 @@ PGADMIN_PASSWORD=admin
 Aponte o `.env` como variáveis de ambiente na configuração de execução da sua IDE (por exemplo no IntelliJ conforme demonstrado em: https://drive.google.com/file/d/1DN_R-e5uknsZUgw9rTt7TvpMb6NjcUoc/view?usp=sharing).
 
 # Configuração do `.env` para Produção (`/srv/taskflow/.env`)
+> Configuração **prevista, não implantada**. Não há instância pública em operação (ver *Situação dos ambientes* no início deste README).
+
 Em produção, o arquivo `deploy/docker-compose.prod.yml` exige validação estrita das variáveis (sem senhas padrão) e papéis segregados por privilégio mínimo no PostgreSQL:
 ```env
 GHCR_OWNER=taskflow-team-pi-unievangelica
@@ -193,7 +214,7 @@ O `Makefile` gerencia o ambiente de desenvolvimento definido em `docker-compose.
 * `make terminal-dev`: Abre um shell `bash` dentro do container `taskflow_api`.
 * `make test`: Executa `./mvnw test`.
 
-> **Nota sobre Produção:** O ambiente de produção é definido em `deploy/docker-compose.prod.yml` e implantado via pipeline GitHub Actions (`.github/workflows/ci-cd.yml`) + scripts em `deploy/scripts/`, com Keycloak 26 em modo `--optimized`, banco único PostgreSQL 16 com papéis de privilégio mínimo e Cloudflare Tunnel.
+> **Nota sobre Produção:** O ambiente de produção foi preparado em `deploy/docker-compose.prod.yml`, para implantação via pipeline GitHub Actions (`.github/workflows/ci-cd.yml`) + scripts em `deploy/scripts/`, com Keycloak 26 em modo `--optimized`, banco único PostgreSQL 16 com papéis de privilégio mínimo e Cloudflare Tunnel. Essa implantação não está ativa.
 
 # Como executar a aplicação manualmente (Sem container da API)
 
