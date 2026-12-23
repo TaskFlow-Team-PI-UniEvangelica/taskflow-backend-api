@@ -25,7 +25,19 @@ jobs:
           java-version: '21'
           distribution: 'temurin'
           cache: 'maven'
+      # verify: testes unitários + integração, relatório do JaCoCo e cobertura mínima de linhas (pom.xml)
       - run: chmod +x mvnw && ./mvnw -B clean verify
+      - name: Resumo dos testes e da cobertura
+        if: always()
+        run: python3 .github/scripts/resumo_testes_cobertura.py target >> "$GITHUB_STEP_SUMMARY"
+      - name: Publicar relatório de cobertura
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: relatorio-cobertura-jacoco
+          path: target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: ignore
 
   images:
     name: Build & Push Imagens ARM64
