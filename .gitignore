@@ -42,3 +42,6 @@ build/
 # spring-error.log e os arquivos rotacionados pelo logback (.gz, .tmp)
 spring-error.log*
 
+
+# resultados locais do teste de desempenho (k6)
+resultados/
