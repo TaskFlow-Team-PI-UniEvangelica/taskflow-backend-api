@@ -1,3 +1,5 @@
+# Portas publicadas só em 127.0.0.1: os serviços de desenvolvimento usam credenciais públicas
+# (README) e não devem ficar acessíveis a outras máquinas da rede.
 services:
   db:
     image: postgres:16-alpine
@@ -7,7 +9,7 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     volumes:
       - taskflow_pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,7 +23,7 @@ services:
     container_name: taskflow_api
     image: img_taskflow_api
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     environment:
       SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/${DB_NAME:-taskflow_db}
       SPRING_DATASOURCE_USERNAME: ${DB_USER}
@@ -44,7 +46,7 @@ services:
       POSTGRES_USER: ${KC_DB_USER:-keycloak}
       POSTGRES_PASSWORD: ${KC_DB_PASSWORD:-keycloak}
     ports:
-      - "5434:5432"
+      - "127.0.0.1:5434:5432"
     volumes:
       - keycloak_pgdata:/var/lib/postgresql/data
 
@@ -64,7 +66,7 @@ services:
       KC_HOSTNAME: http://localhost:9090
       KC_HOSTNAME_STRICT: "false"
     ports:
-      - "9090:8080"
+      - "127.0.0.1:9090:8080"
     volumes:
       - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm.json
       - ./keycloak/theme/taskflow:/opt/keycloak/themes/taskflow
@@ -75,8 +77,8 @@ services:
     image: axllent/mailpit
     container_name: taskflow_mailpit
     ports:
-      - "8025:8025"
-      - "1025:1025"
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
 
   pgadmin:
     image: dpage/pgadmin4
@@ -85,7 +87,7 @@ services:
       PGADMIN_DEFAULT_EMAIL: ${PGADMIN_EMAIL:-admin@taskflow.com}
       PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_PASSWORD:-admin}
     ports:
-      - "5050:80"
+      - "127.0.0.1:5050:80"
     depends_on:
       - db
       - keycloak_db

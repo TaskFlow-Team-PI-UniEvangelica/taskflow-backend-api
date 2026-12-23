@@ -236,11 +236,14 @@ O `Makefile` gerencia o ambiente de desenvolvimento definido em `docker-compose.
    * **Via IDE:** Carregue o `.env` nas variáveis de ambiente da configuração de execução da classe `ApiTaskflowApplication.java`.
 
 # Acessos Locais (Ambiente de Desenvolvimento)
-Após executar `make run-dev` ou `make run-dev-infra-db`, os seguintes serviços estarão disponíveis:
+Após executar `make run-dev` ou `make run-dev-infra-db`, os seguintes serviços estarão disponíveis **apenas nesta máquina**:
+
 * **Keycloak (Painel Admin):** `http://localhost:9090` (usuário: `admin` | senha: `admin`)
 * **Mailpit (Caixa de E-mails para Testes):** `http://localhost:8025` (captura e-mails de confirmação de conta, recuperação de senha e convites)
 * **pgAdmin (Gerenciador de Banco de Dados):** `http://localhost:5050` (`admin@taskflow.com` | `admin`)
 * **API Spring Boot:** `http://localhost:8080`
+
+> As portas são publicadas só em `127.0.0.1`, porque as credenciais de desenvolvimento acima são públicas e não devem ficar acessíveis a outras máquinas da rede. Para testar de outro aparelho, troque temporariamente `127.0.0.1:` por `0.0.0.0:` na porta desejada do `docker-compose.dev.yml`, sem commitar a mudança.
 
 ## Atualizar o client em um Keycloak já existente
 O `realm-export.json` só é importado quando o realm ainda não existe. Quem já tinha o Keycloak local precisa preencher uma vez o **Root URL** e o **Home URL** do client `taskflow-frontend`, usados pelo tema para voltar ao TaskFlow após a confirmação de e-mail. Nenhum dado é apagado.
