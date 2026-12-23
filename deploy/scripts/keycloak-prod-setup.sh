@@ -38,6 +38,7 @@ kc update "clients/$CID" -r "$REALM" \
   -s "redirectUris=[\"$FRONTEND_URL/*\"]" \
   -s "webOrigins=[\"$FRONTEND_URL\"]" \
   -s "attributes.\"post.logout.redirect.uris\"=$FRONTEND_URL/*" \
+  -s 'attributes."pkce.code.challenge.method"=S256' \
   -s directAccessGrantsEnabled=false
 
 # A API exige "taskflow-api" no aud dos tokens (spring.security.oauth2.resourceserver.jwt.audiences).

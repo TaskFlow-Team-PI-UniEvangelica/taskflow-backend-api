@@ -227,15 +227,25 @@ Após executar `make run-dev` ou `make run-dev-infra-db`, os seguintes serviços
 * **API Spring Boot:** `http://localhost:8080`
 
 ## Atualizar o client em um Keycloak já existente
-O `realm-export.json` só é importado quando o realm ainda não existe. Quem já tinha o Keycloak local precisa preencher uma vez o **Root URL** e o **Home URL** do client `taskflow-frontend`, usados pelo tema para voltar ao TaskFlow após a confirmação de e-mail. Nenhum dado é apagado.
-* **Pelo Painel Admin:** realm `taskflow-realm` → *Clients* → `taskflow-frontend` → *Settings* → *Root URL* e *Home URL* = `http://localhost:5173` → *Save*.
+O `realm-export.json` só é importado quando o realm ainda não existe. Quem já tinha o Keycloak local precisa aplicar uma vez os ajustes do client `taskflow-frontend`. Nenhum dado é apagado.
+* **Root URL** e **Home URL** = `http://localhost:5173`: usados pelo tema para voltar ao TaskFlow após a confirmação de e-mail.
+* **PKCE obrigatório com S256:** o Keycloak passa a recusar pedidos de autorização sem PKCE ou com o método `plain`. O frontend e o Swagger já enviam S256.
+* **`http://localhost`** nos redirecionamentos e origens: permite o login no build local com Nginx (`make run` do frontend, porta 80).
+
+Para aplicar:
+* **Pelo Painel Admin:** realm `taskflow-realm` → *Clients* → `taskflow-frontend`.
+  * Em *Settings*: *Root URL* e *Home URL* = `http://localhost:5173`; acrescente `http://localhost/*` em *Valid redirect URIs* e `http://localhost` em *Web origins*; *Save*.
+  * Em *Advanced* → *Advanced settings*: *Proof Key for Code Exchange Code Challenge Method* = `S256`; *Save*.
 * **Via Terminal (Linux):** usa o administrador configurado no container.
   ```bash
   docker exec taskflow_keycloak bash -c '
   kc() { /opt/keycloak/bin/kcadm.sh "$@" --target-realm taskflow-realm --no-config --server http://localhost:8080 \
     --realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" --password "$KC_BOOTSTRAP_ADMIN_PASSWORD"; }
   CID=$(kc get clients -q clientId=taskflow-frontend --fields id --format csv --noquotes) &&
-  kc update "clients/$CID" -s rootUrl=http://localhost:5173 -s baseUrl=http://localhost:5173'
+  kc update "clients/$CID" -s rootUrl=http://localhost:5173 -s baseUrl=http://localhost:5173 \
+    -s "redirectUris=[\"http://localhost:5173/*\",\"http://localhost:8080/*\",\"http://localhost/*\"]" \
+    -s "webOrigins=[\"http://localhost:5173\",\"http://localhost:8080\",\"http://localhost\"]" \
+    -s "attributes.\"pkce.code.challenge.method\"=S256"'
   ```
 
 # Como executar Testes Automatizados
