@@ -5,6 +5,8 @@ on:
     branches: [main, master, homol]
   pull_request:
     branches: [main, master, homol]
+  # Disparo manual ("Run workflow" na main): refaz testes, imagens e Trivy e então executa o deploy
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -30,7 +32,7 @@ jobs:
   images:
     name: Build & Push Imagens ARM64
     needs: test
-    if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -107,9 +109,12 @@ jobs:
             -t "ghcr.io/${{ env.OWNER }}/taskflow-${{ matrix.name }}:latest" \
             "ghcr.io/${{ env.OWNER }}/taskflow-${{ matrix.name }}:${{ github.sha }}"
 
+  # Deploy só por disparo manual: a produção está prevista, mas não implantada, e um merge na main não
+  # deve publicar sem decisão explícita. O bloqueio do Trivy (CRITICAL) continua valendo antes do deploy.
   deploy:
     name: Deploy na Oracle Cloud
     needs: images
+    if: github.event_name == 'workflow_dispatch' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
     runs-on: ubuntu-latest
     environment: production
     steps:
